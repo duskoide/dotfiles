@@ -7,15 +7,15 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # No nixpkgs.follows here, so the noctalia Cachix binary cache keeps hitting.
+    luciole.url = "github:noctalia-dev/luciole";
     superfile = {
       url = "github:yorukot/superfile";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Provides Vicinae's Home Manager module; home.nix selects the cached nixpkgs package.
-    vicinae.url = "github:vicinaehq/vicinae";
   };
 
-  outputs = { nixpkgs, home-manager, superfile, vicinae, ... }:
+  outputs = { nixpkgs, home-manager, superfile, luciole, ... }:
     let
       system = "x86_64-linux";
       username = "pn";
@@ -25,7 +25,14 @@
           inherit superfile linkDotfiles;
         };
         modules = [
-          vicinae.homeManagerModules.default
+          luciole.homeModules.default
+          {
+            programs.luciole = {
+              enable = true;
+              # Translucent like Thunar was; niri adds the blur (window-rule in niri/config.kdl).
+              settings.browser.background_opacity = 0.75;
+            };
+          }
           ./home.nix
           ./shell.nix
         ];

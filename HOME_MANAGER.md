@@ -8,35 +8,26 @@ Every app config also lives under `~/dotfiles/home-manager/config/<app>/` and is
 
 Three files split responsibilities:
 
-- **`flake.nix`** — inputs (nixpkgs, home-manager, superfile, vicinae) and flake outputs
+- **`flake.nix`** — inputs (nixpkgs, home-manager, superfile) and flake outputs
 - **`home.nix`** — global packages, session env/PATH, config symlinks, git/fzf/zoxide/direnv programs
-- **`shell.nix`** — zsh and bash configuration: plugins, aliases, options, history, init hooks
-- **`config/`** — raw app configs (nvim, kitty, niri, rofi, fresh, zsh extras, noctalia-greeter)
+- **`shell.nix`** — fish and bash configuration: aliases, options, history, init hooks
+- **`config/`** — raw app configs (nvim, kitty, niri, rofi, fresh, fish functions, shell helpers, noctalia-greeter)
 
 The flake targets `x86_64-linux` with `stateVersion = "24.11"` and enables `targets.genericLinux` for Fedora compatibility.
 
 ## What's Managed
 
 ### Packages (global, always in PATH)
-Dev toolchains: nodejs, openjdk25, python311 (+pip), rustup, bun
-CLI tools: ripgrep, fd, fzf, jq, gum, eza, bat, delta, glow, stylua, shellcheck, shfmt, tty-clock, nodePackages.pnpm, turso-cli, sqld
-Terminal apps: btop, fastfetch, lazygit, fresh-editor, neovim, github-cli, zellij, Vicinae, rofi, superfile
+Dev toolchains: nodejs, openjdk25, rustup, bun
+CLI tools: ripgrep, fd, jq, gum, eza, bat, glow, stylua, shellcheck, shfmt
+Terminal apps: btop, fastfetch, lazygit, fresh-editor, neovim, github-cli, zellij, rofi, superfile
 
 Rust toolchains (rustc/cargo/rustfmt/clippy) come from `rustup` rather than nixpkgs, so `~/.cargo/bin` is on PATH and toolchain switching works as usual. Run `rustup default stable` once on a fresh machine.
 
-Install/add/remove by editing `home.packages` in `home.nix` then running `home-manager switch`. Vicinae is installed and configured through its Home Manager module using the cached nixpkgs package (currently `0.22.3`); Numen is disabled because that package does not provide the backend. Its daemon starts in the user session and `Mod+D` opens the app launcher. The service receives the Mesa/EGL paths needed by the host’s graphics stack. Rofi remains for the clipboard, emoji, wallpaper, and screenshot utility menus.
+Install/add/remove by editing `home.packages` in `home.nix` then running `home-manager switch`. The app launcher is Noctalia's built-in panel (a host/moss package, not nix): Mod+D runs noctalia msg panel-toggle launcher. Rofi remains for the emoji, wallpaper, and screenshot utility menus.
 
-### Zsh
-`programs.zsh` replaces zinit entirely. Plugins load in order:
-1. powerlevel10k (instant prompt configured near top)
-2. zsh-completions
-3. zsh-vi-mode (with custom cursor styles and arrow-key history bindings)
-4. After compinit: fzf-tab, zsh-autosuggestions, zsh-syntax-highlighting
-
-Aliases, history settings, zstyles, and keybindings are declared directly in `shell.nix`.
-Remaining custom functions live in `~/.zsh/functions.zsh` (linked from `config/zsh/`).
-
-Secrets (`~/.zsh/secrets.zsh`) and p10k config (`~/.zsh/.p10k.zsh`) are linked from `config/zsh/` — never stored in the nix store.
+### Fish
+`programs.fish` is the interactive shell (kitty launches it); the login shell stays bash. Autosuggestions, highlighting and completions are built in. Aliases are shared with bash from `commonAliases` in `shell.nix`, with `status` replaced by `gst` (reserved word in fish). Functions live in `config/fish/functions.fish`; private API keys in `config/shell/secrets.sh` (linked to `~/.config/shell/secrets.sh`, translated with babelfish) — never stored in the nix store.
 
 ### Bash
 `programs.bash` generates `~/.bashrc`, `~/.bash_profile` and `~/.profile`. Bash is a fallback shell; environment comes from `hm-session-vars.sh` like zsh.
@@ -45,20 +36,20 @@ Secrets (`~/.zsh/secrets.zsh`) and p10k config (`~/.zsh/.p10k.zsh`) are linked f
 These point back into `~/dotfiles/home-manager/config` via `mkOutOfStoreSymlink` — edit there, no rebuild needed:
 
 - `~/.config/nvim` → `config/nvim` (LazyVim)
-- `~/.config/kitty`, `niri`, `rofi` → `config/kitty`, `config/niri`, `config/rofi` (utility menus; Vicinae is configured declaratively)
+- `~/.config/kitty`, `niri`, `rofi` → `config/kitty`, `config/niri`, `config/rofi` (utility menus)
 - `~/.config/fresh/config.json`, `init.ts` → `config/fresh/`
-- `~/.zsh/.p10k.zsh`, `functions.zsh`, `secrets.zsh` → `config/zsh/`
+- `~/.config/shell/functions.sh` → `config/shell/functions.sh` (bash)
+- `~/.config/fish/conf.d/functions.fish` → `config/fish/functions.fish`
+- `~/.config/shell/secrets.sh` → `config/shell/secrets.sh`
 
 Pi config is managed externally by `~/pi-config`.
 
-`~/.zsh` itself is a real directory (HM puts plugins in `~/.zsh/plugins`), so files are linked individually.
-
 ### File manager and theming
-Thunar (host package) is the default file manager, `org.freedesktop.FileManager1` provider, and launches kitty for "Open Terminal Here". GTK uses adw-gtk3-dark, breeze-dark icons, and Noto Sans via the `gtk` module. Qt/KDE keys are set in `kdeglobals` via `qt.kde.settings`. Noctalia owns the colors (`gtk.css`, KDE `ColorScheme`) and dark/light mode. Okular is wrapped with its own Nix KDE platform theme and Breeze plugins. See AGENTS.md for the rules.
+Luciole (flake input) is the default file manager, the `org.freedesktop.FileManager1` provider and the file chooser portal backend. Nautilus stays installed (hard dependency of `xdg-desktop-portal-gnome`/niri) but is hidden by a `NoDisplay` user desktop file. The keyring unlocks itself at first use: `~/.local/bin/gnome-keyring-unlocked` starts gnome-keyring with `--unlock` using the password in `~/.config/gnome-keyring/pass` (`0600`), because this system's PAM stack never unlocks it (see AGENTS.md). GTK uses adw-gtk3-dark, breeze-dark icons, and Noto Sans via the `gtk` module. Qt/KDE keys are set in `kdeglobals` via `qt.kde.settings`. Noctalia owns the colors (`gtk.css`, KDE `ColorScheme`) and dark/light mode. See AGENTS.md for the rules.
 
 ## Direnv Integration
 
-`direnv` is enabled with zsh hook integration. Global tools (node, bun, npm) remain available everywhere via the nix profile.
+`direnv` is enabled with fish and bash hook integration. Global tools (node, bun, npm) remain available everywhere via the nix profile.
 
 Inside a project directory, add `.envrc` to layer local tools:
 
@@ -85,8 +76,8 @@ This installs Nix, enables flakes, installs home-manager, clones this repo,
 symlinks `~/.config/home-manager` → `~/dotfiles/home-manager`, and runs `home-manager switch`.
 
 After it finishes:
-1. Open a new shell (or `source ~/.zshrc`)
-2. Fill in secrets: `nvim ~/dotfiles/home-manager/config/zsh/secrets.zsh`
+1. Open a new shell (or `src`)
+2. Fill in secrets: `nvim ~/dotfiles/home-manager/config/shell/secrets.sh`
 
 ## Rollback
 
@@ -108,10 +99,9 @@ Previous generations are retained automatically.
 |------|---------|
 | `flake.nix` | Flake definition, inputs, module imports |
 | `home.nix` | Packages, env vars, symlinks, program modules |
-| `shell.nix` | Zsh/Bash plugins, aliases, options, init content |
-| `config/zsh/functions.zsh` | Custom shell functions (gpush, multi-distro `ss`, etc.) |
-| `config/zsh/.p10k.zsh` | Powerlevel10k theme config |
-| `config/zsh/secrets.zsh` | API keys (gitignored) |
+| `shell.nix` | Fish/Bash aliases, options, init content |
+| `config/shell/functions.sh` | Bash shell functions (gpush, multi-distro `ss`, etc.); fish ports in `config/fish/functions.fish` |
+| `config/shell/secrets.sh` | API keys (gitignored) |
 | `config/<app>/` | Raw configs for nvim, kitty, niri, rofi, fresh, noctalia-greeter |
 
 ## Local Noctalia plugins (v5)

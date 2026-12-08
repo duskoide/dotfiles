@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install Nix + Home Manager and apply the packages/shell setup, WITHOUT
-# symlinking the repo configs in home-manager/config (~/.config/*, ~/.zsh/*).
-# Generated shell files (~/.zshrc, ~/.bashrc, ...) are still managed.
+# symlinking the repo configs in home-manager/config (~/.config/*, ~/.config/shell/*).
+# Generated shell files (~/.config/fish/config.fish, ~/.bashrc, ...) are still managed.
 # Uses the `pn-nolinks` flake output. No clone needed:
 #   bash <(curl -sL https://raw.githubusercontent.com/duskoide/dotfiles/main/nix-only.sh)
 # (`curl ... | bash` also works.) Run from a checkout, it uses the local flake
@@ -67,26 +67,6 @@ echo "==> Running home-manager switch (pn-nolinks)..."
 home-manager switch -b hm-backup --flake "$FLAKE_REF#pn-nolinks" --show-trace
 
 # --- Login shell -------------------------------------------------------------
-# Must be a system zsh listed in /etc/shells (not the Nix one), or display
-# managers like SDDM refuse the login.
-SYSTEM_ZSH=""
-for candidate in /usr/bin/zsh /bin/zsh; do
-  [[ -x "$candidate" ]] && { SYSTEM_ZSH="$candidate"; break; }
-done
-
-if [[ -n "$SYSTEM_ZSH" ]]; then
-  if [[ "$(getent passwd "$USER" | cut -d: -f7)" != "$SYSTEM_ZSH" ]]; then
-    if ! grep -qxF "$SYSTEM_ZSH" /etc/shells 2>/dev/null; then
-      echo "==> Adding $SYSTEM_ZSH to /etc/shells (needs sudo)..."
-      echo "$SYSTEM_ZSH" | sudo tee -a /etc/shells >/dev/null || true
-    fi
-    chsh -s "$SYSTEM_ZSH" && echo "==> Login shell set to zsh (next login)." \
-      || echo "!! chsh failed; run: chsh -s $SYSTEM_ZSH" >&2
-  else
-    echo "==> Login shell already $SYSTEM_ZSH."
-  fi
-else
-  echo "!! No system zsh found; install it, then: chsh -s /usr/bin/zsh" >&2
-fi
+# Left as bash on purpose; fish is launched by the terminal, not chsh.
 
 echo "==> Done. Dotfiles were NOT linked; open a new shell."

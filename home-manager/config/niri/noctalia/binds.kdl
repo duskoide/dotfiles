@@ -7,7 +7,7 @@ binds {
     // === Application Launchers ===
     Mod+Return hotkey-overlay-title="Open Terminal" { spawn "kitty"; }
     Mod+D hotkey-overlay-title="Application Launcher" {
-        spawn "vicinae" "toggle";
+        spawn "noctalia" "msg" "panel-toggle" "launcher";
     }
     Mod+V hotkey-overlay-title="Clipboard Manager" {
         spawn "noctalia" "msg" "panel-toggle" "clipboard";

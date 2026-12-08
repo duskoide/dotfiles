@@ -90,14 +90,16 @@ ln -sfn "$DOTFILES_DIR/home-manager" "$HOME/.config/home-manager"
 echo "==> Symlinked ~/.config/home-manager -> $DOTFILES_DIR/home-manager"
 
 # --- 7. Prepare local secrets ------------------------------------------------
-# secrets.zsh is intentionally ignored and therefore absent after a fresh
-# clone. Home Manager links it into ~/.zsh, so ensure the source exists before
+# secrets.sh is intentionally ignored and therefore absent after a fresh
+# clone. Home Manager links it into ~/.config/shell, so ensure the source exists before
 # activation without overwriting an existing private file.
-SECRETS_FILE="$DOTFILES_DIR/home-manager/config/zsh/secrets.zsh"
+SECRETS_FILE="$DOTFILES_DIR/home-manager/config/shell/secrets.sh"
+mkdir -p "$(dirname "$SECRETS_FILE")"
 if [[ ! -e "$SECRETS_FILE" && ! -L "$SECRETS_FILE" ]]; then
   cat > "$SECRETS_FILE" <<'EOF'
 # Put private tokens / API keys here.
-# This file is ignored by Git and sourced by Zsh.
+# This file is ignored by Git and sourced by fish (via babelfish) and bash.
+# Use plain `export NAME=value` lines.
 EOF
   chmod 600 "$SECRETS_FILE"
   echo "==> Created private secrets template at $SECRETS_FILE"
@@ -111,55 +113,18 @@ echo "==> Running home-manager switch..."
 # pre-existing distro copies aside as *.hm-backup instead of failing.
 home-manager switch -b hm-backup --flake "$HOME/.config/home-manager#pn" --show-trace
 
-# --- 9. Set zsh as the login shell ------------------------------------------
-# Home Manager configures zsh (programs.zsh) but never runs chsh, so a fresh
-# machine keeps logging into bash. The system zsh reads all the HM-managed zsh
-# files (which load Nix via hm-session-vars), so making zsh the login shell is
-# what gets nix/home-manager onto PATH after relogin.
-#
-# IMPORTANT: use a *system* zsh that is listed in /etc/shells, NOT the
-# Nix-profile zsh (~/.nix-profile/bin/zsh). Display managers such as SDDM
-# validate the login shell against /etc/shells and refuse shells living under
-# $HOME, which locks you out of the graphical session
-# ("Login for <user> is disabled").
-SYSTEM_ZSH=""
-for candidate in /usr/bin/zsh /bin/zsh; do
-  if [[ -x "$candidate" ]]; then
-    SYSTEM_ZSH="$candidate"
-    break
-  fi
-done
-
-if [[ -n "$SYSTEM_ZSH" ]]; then
-  current_shell="$(getent passwd "$USER" | cut -d: -f7)"
-  if [[ "$current_shell" != "$SYSTEM_ZSH" ]]; then
-    # chsh requires the target shell to be listed in /etc/shells.
-    if ! grep -qxF "$SYSTEM_ZSH" /etc/shells 2>/dev/null; then
-      echo "==> Adding $SYSTEM_ZSH to /etc/shells (needs sudo)..."
-      echo "$SYSTEM_ZSH" | sudo tee -a /etc/shells >/dev/null || true
-    fi
-    echo "==> Setting login shell to $SYSTEM_ZSH..."
-    if chsh -s "$SYSTEM_ZSH"; then
-      echo "==> Login shell set to zsh. Takes effect on next login."
-    else
-      echo "!! Could not change login shell automatically." >&2
-      echo "   Run manually:  chsh -s $SYSTEM_ZSH" >&2
-    fi
-  else
-    echo "==> Login shell already $SYSTEM_ZSH."
-  fi
-else
-  echo "!! No system zsh found in /usr/bin or /bin; skipping chsh." >&2
-  echo "   Install zsh via your distro, then run:  chsh -s /usr/bin/zsh" >&2
-fi
+# --- 9. Shells ---------------------------------------------------------------
+# fish is the interactive shell (kitty launches ~/.nix-profile/bin/fish). The
+# login shell stays bash on purpose: session startup reads POSIX profiles, and
+# Home Manager's ~/.profile is what puts nix on PATH. No chsh needed.
 
 echo ""
 echo "========================================="
 echo " Done! Open a new shell to get started."
 echo ""
 echo " Next steps:"
-echo "   1. Edit secrets:  nvim ~/dotfiles/home-manager/config/zsh/secrets.zsh"
+echo "   1. Edit secrets:  nvim ~/dotfiles/home-manager/config/shell/secrets.sh"
 echo "   2. Set default Rust toolchain:  rustup default stable"
 echo "   3. Authenticate GitHub:  gh auth login"
-echo "   4. Install Zen browser (RPM providing zen-browser.desktop) if missing"
+echo "   4. Install Firefox (RPM providing org.mozilla.firefox.desktop) if missing"
 echo "========================================="

@@ -13,6 +13,7 @@ output "eDP-1" {
     variable-refresh-rate // on-demand=true
     focus-at-startup
     backdrop-color "#001100"
+    // portrait; set "normal" for landscape
 }
 
 
@@ -78,6 +79,14 @@ input {
         // scroll-button 273
         // scroll-button-lock
         // middle-emulation
+    }
+
+    // Keep touchscreen and stylus aligned with the rotated display
+    touch {
+        map-to-output "eDP-1"
+    }
+    tablet {
+        map-to-output "eDP-1"
     }
 
     // Uncomment this to make the mouse warp to the center of newly focused windows.
@@ -258,9 +267,10 @@ window-rule {
     match app-id="antigravity"
     match app-id="firefox"
     match app-id="okular"
+    match app-id="shiori"
     opacity 0.9
     background-effect {
-      blur true
+        blur true
     }
 }
 // Terminals
@@ -268,9 +278,17 @@ window-rule {
     match app-id=r#"^org\.wezfurlong\.wezterm$"#
     match app-id="Alacritty"
     match app-id="kitty"
-    match app-id="thunar"
     draw-border-with-background false
-    opacity 0.8
+    opacity 0.75
+    background-effect {
+        blur true
+    }
+}
+// Luciole file manager + file picker: blur only; the translucency comes from
+// Luciole's own browser.background_opacity (home.nix), so text/menus stay opaque.
+window-rule {
+    match app-id=r#"^dev\.noctalia\.luciole"#
+    draw-border-with-background false
     background-effect {
         blur true
     }
@@ -332,3 +350,10 @@ include "noctalia/cursor.kdl"
 include "noctalia/windowrules.kdl"
 
 include "noctalia.kdl"
+
+// MajdataPlay (Unity, runs via XWayland): always open fullscreen
+window-rule {
+    match app-id=r#"(?i)majdata"#
+    match title=r#"^MajdataPlay$"#
+    open-fullscreen true
+}

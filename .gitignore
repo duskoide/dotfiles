@@ -1,7 +1,5 @@
 # Private secrets — contains live API keys, must never be committed
-home-manager/config/zsh/secrets.zsh
-# Personal shell history
-home-manager/config/zsh/.zsh_history
+home-manager/config/shell/secrets.sh
 # Nix build artifact
 home-manager/result
 # Nix build output symlink (running nix build from repo root)
@@ -12,4 +10,4 @@ home-manager/config/*/.cache/
 # Local backup copies made by editors/tools (kitty.conf.bak,
 # config.kdl.backup.2026-05-19_16-20-01); the live files stay tracked
 *.bak
-*.backup.*
+*.backup*

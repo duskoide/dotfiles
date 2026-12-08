@@ -1,0 +1,13 @@
+id = "pn/screen-rotate"
+name = "Screen Rotate"
+version = "1.0.0"
+plugin_api = 24
+author = "pn"
+icon = "device-mobile"
+description = "Toggle the laptop panel between landscape and portrait in niri; touch input follows."
+tags = ["bar", "utility", "display"]
+dependencies = ["niri"]
+
+[[widget]]
+id = "toggle"
+entry = "widget.luau"

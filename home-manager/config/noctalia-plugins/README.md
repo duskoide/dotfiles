@@ -6,6 +6,8 @@ This collection is tracked in the dotfiles repository:
   document/ticket URLs; widget `pn/project-tasks:tasks`.
 - [Sleep Guard](sleep-guard/README.md): sleep/lid inhibition without keeping the
   display awake; widget `pn/sleep-guard:guard`.
+- [Screen Rotate](screen-rotate/README.md): niri landscape/portrait toggle;
+  touch follows. Widget `pn/screen-rotate:toggle` (not in `install.py`).
 
 Home Manager declares an out-of-store link from `~/.config/noctalia-plugins`
 to this directory. The running setup can use this checkout path directly before

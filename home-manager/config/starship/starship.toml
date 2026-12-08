@@ -1,0 +1,154 @@
+# Starship prompt — the bash counterpart of config/zsh/.p10k.zsh.
+# Docs: https://starship.rs/config/
+# Linked into ~/.config/starship.toml (see home.nix), so edits need no rebuild.
+#
+# Colours: starship's stock ANSI palette (cyan directory, purple branch, red
+# status, green/yellow language versions, ...) rather than hardcoded hex, so the
+# theme follows the terminal's own 16 colours.
+# Symbols: the `plain-text-symbols` preset (no nerd-font glyphs anywhere), plus
+# the few multi-word spellings that preset does not cover (`git`, `py`, ...).
+"$schema" = "https://starship.rs/config-schema.json"
+
+add_newline = false
+command_timeout = 2000
+scan_timeout = 30
+
+# Line 1 is the info line: user@host, directory, git, then the runtimes pushed
+# to the right edge with $fill. Line 2 is the input line. $fill (not
+# right_format) does the right alignment: ble.sh can only draw starship's right
+# prompt on the cursor/input line, which would put the runtimes on line 2.
+format = """$username$hostname$directory$git_branch$git_status$fill$nodejs$bun$python$rust$java
+$character"""
+
+# Right-aligned on the *input* line: transient, only interesting while typing.
+# Plain bash has no right prompt, so this only renders when ble.sh
+# (config/blesh/init.sh) is active; starship detects ble.sh and wires it into
+# `bleopt prompt_rps1` itself.
+right_format = "$status$cmd_duration$jobs$direnv$nix_shell"
+
+# ---- Prompt character ------------------------------------------------------
+# Stock colours (bold green / bold red), preset symbols (> / x).
+[character]
+success_symbol = "[>](bold green)"
+error_symbol = "[x](bold red)"
+
+# ---- Who / where -----------------------------------------------------------
+# Stock styles; p10k showed this only for root/ssh, asked for it always.
+[username]
+show_always = true
+# NB: the username module uses style_user/style_root, not style.
+style_user = "yellow bold"
+style_root = "red bold"
+format = "[$user]($style)"
+
+[hostname]
+ssh_only = false
+trim_at = "."
+style = "green dimmed bold"
+format = "[@$hostname]($style) "
+
+# ---- Directory -------------------------------------------------------------
+# Stock style is bold cyan. Truncation options are deliberately left at their
+# defaults: starship already shortens to the repo root / to 3 components, but as
+# soon as truncation_symbol is set every shortened home path gains its prefix
+# (~/dotfiles → ".../dotfiles" instead of "dotfiles"). Tweak truncation_length
+# here only if you want the ellipsis everywhere.
+[directory]
+style = "cyan bold"
+read_only = " ro"
+
+# p10k POWERLEVEL9K_DIR_CLASSES equivalents, if wanted: keys are matched as
+# literal strings against the real path (home is displayed as ~ afterwards, so
+# "~/.ssh" would never match). Uncomment and adapt:
+# [directory.substitutions]
+# "/home/pn/dotfiles" = "dotfiles"
+
+# ---- Git -------------------------------------------------------------------
+[git_branch]
+format = "[$symbol$branch(:$remote_branch)]($style) "
+symbol = "git "
+truncation_symbol = "..."
+style = "bold purple"
+
+# Preset spellings; the modules it does not mention (untracked ?, modified !,
+# staged +, conflicted =) keep starship's plain-text defaults.
+[git_status]
+style = "red bold"
+conflicted = "="
+up_to_date = ""
+untracked = "?"
+modified = "!"
+staged = "+"
+renamed = "r"
+deleted = "x"
+ahead = ">"
+behind = "<"
+diverged = "<>"
+
+# ---- Exit status of the last command ---------------------------------------
+# Stock style; disabled by default in starship, so enable explicitly.
+[status]
+disabled = false
+style = "bold red"
+format = "[$symbol$status]($style) "
+symbol = "x"
+not_executable_symbol = "noexec"
+not_found_symbol = "notfound"
+sigint_symbol = "sigint"
+signal_symbol = "sig"
+
+# ---- Last command duration -------------------------------------------------
+# Stock style, only worth showing when it is slow.
+[cmd_duration]
+min_time = 2000
+style = "yellow bold"
+format = "[$duration]($style) "
+
+# ---- Environment / language context ---------------------------------------
+[direnv]
+# Disabled by default in starship; p10k had the direnv segment enabled.
+disabled = false
+style = "bold bright-yellow"
+
+[nix_shell]
+style = "bold blue"
+format = "[$symbol$name]($style) "
+symbol = "nix "
+
+# ---- Language runtimes (right side of the info line) -----------------------
+# Stock styles: green nodejs, red bun/rust/java, yellow python.
+[python]
+style = "yellow bold"
+format = '[${symbol}(${version} )(\($virtualenv\) )]($style) '
+symbol = "py "
+
+[nodejs]
+style = "bold green"
+format = "[$symbol($version )]($style) "
+symbol = "nodejs "
+
+[bun]
+style = "bold red"
+format = "[$symbol($version )]($style) "
+symbol = "bun "
+
+[rust]
+style = "bold red"
+format = "[$symbol($version )]($style) "
+symbol = "rs "
+
+[java]
+style = "red dimmed"
+format = "[$symbol($version )]($style) "
+symbol = "java "
+
+[jobs]
+format = "[$symbol$number]($style) "
+symbol = "*"
+style = "bold blue"
+
+# ---- $fill -----------------------------------------------------------------
+# Pushes the runtime modules to the right edge of the info line. Default pad
+# string is "." (looks like an ellipsis trail), so pad with spaces instead.
+[fill]
+symbol = " "
